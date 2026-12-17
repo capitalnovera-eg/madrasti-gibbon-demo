@@ -17,7 +17,9 @@ start_db() {
       || mariadb-install-db --user=mysql --datadir="$DATADIR" >/dev/null 2>&1
   fi
   echo "[db] starting mariadb"
-  mysqld_safe --datadir="$DATADIR" --socket="$SOCK" >/tmp/mysqld.log 2>&1 &
+  mysqld_safe --datadir="$DATADIR" --socket="$SOCK" \
+    --innodb-buffer-pool-size=64M --performance-schema=0 \
+    --skip-name-resolve --max-connections=20 >/tmp/mysqld.log 2>&1 &
   for _ in $(seq 1 60); do
     if mysqladmin --socket="$SOCK" ping >/dev/null 2>&1; then return 0; fi
     sleep 1
