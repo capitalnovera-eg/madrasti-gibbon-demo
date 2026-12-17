@@ -19,7 +19,7 @@ start_db() {
   echo "[db] starting mariadb"
   mysqld_safe --datadir="$DATADIR" --socket="$SOCK" \
     --innodb-buffer-pool-size=64M --performance-schema=0 \
-    --skip-name-resolve --max-connections=20 >/tmp/mysqld.log 2>&1 &
+    --max-connections=20 --bind-address=127.0.0.1 >/tmp/mysqld.log 2>&1 &
   for _ in $(seq 1 60); do
     if mysqladmin --socket="$SOCK" ping >/dev/null 2>&1; then return 0; fi
     sleep 1
@@ -39,7 +39,7 @@ seed_db() {
 write_config() {
   cat > "$DOCROOT/config.php" <<PHP
 <?php
-\$databaseServer = 'localhost';
+\$databaseServer = '127.0.0.1';
 \$databasePort = 3306;
 \$databaseUsername = '${DB_USER}';
 \$databasePassword = '${DB_PASS}';
@@ -55,7 +55,9 @@ start_db
 
 DB_USER=gibbon
 DB_PASS="${GIBBON_DB_PASSWORD:-school-demo-db}"
-mysql --socket="$SOCK" -uroot -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}'; GRANT ALL PRIVILEGES ON gibbon.* TO '${DB_USER}'@'localhost'; FLUSH PRIVILEGES;" 2>/dev/null || true
+for HOST in localhost 127.0.0.1; do
+  mysql --socket="$SOCK" -uroot -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'${HOST}' IDENTIFIED BY '${DB_PASS}'; GRANT ALL PRIVILEGES ON gibbon.* TO '${DB_USER}'@'${HOST}'; FLUSH PRIVILEGES;" 2>/dev/null || true
+done
 
 if [ "$MODE" = "build" ]; then
   seed_db
