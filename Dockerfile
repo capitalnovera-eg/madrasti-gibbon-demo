@@ -16,14 +16,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql mysqli gd zip intl gettext mbstring
 
-# Gibbon core v30.0.03 is fetched from upstream at build time: this repo never carries
-# Gibbon source, so nothing here is a fork and the GPLv3 LICENSE inside the app stays intact.
-RUN curl -fsSL -o /tmp/gibbon.tar.gz https://github.com/GibbonEdu/core/archive/refs/tags/v30.0.03.tar.gz \
+# Gibbon v30.0.03 official install bundle, fetched at build time: it carries vendor/.
+# Translations are not in the bundle, so the i18n repository is cloned alongside it.
+# This repo never stores Gibbon source, so nothing here is a fork; the GPLv3 LICENSE
+# that ships inside the app is left untouched.
+RUN curl -fsSL -o /tmp/gibbon.tar.gz https://github.com/GibbonEdu/core/releases/download/v30.0.03/GibbonEduCore-InstallBundle.tar.gz \
     && tar xzf /tmp/gibbon.tar.gz -C /var/www/html --strip-components=1 \
     && rm -f /tmp/gibbon.tar.gz \
     && rm -rf /var/www/html/i18n \
     && git clone --depth 1 https://github.com/GibbonEdu/i18n.git /var/www/html/i18n \
-    && rm -rf /var/www/html/i18n/.git
+    && rm -rf /var/www/html/i18n/.git \
+    && test -f /var/www/html/vendor/autoload.php \
+    && test -f /var/www/html/i18n/ar_SA/LC_MESSAGES/gibbon.mo
 
 COPY arabicize.php /opt/arabicize.php
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
