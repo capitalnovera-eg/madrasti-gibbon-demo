@@ -41,8 +41,8 @@ write_config() {
 <?php
 \$databaseServer = 'localhost';
 \$databasePort = 3306;
-\$databaseUsername = 'root';
-\$databasePassword = '';
+\$databaseUsername = '${DB_USER}';
+\$databasePassword = '${DB_PASS}';
 \$databaseName = 'gibbon';
 \$guid = '${APP_GUID:-madrasti-gibbon-demo}';
 \$caching = 1;
@@ -52,6 +52,10 @@ PHP
 }
 
 start_db
+
+DB_USER=gibbon
+DB_PASS="${GIBBON_DB_PASSWORD:-school-demo-db}"
+mysql --socket="$SOCK" -uroot -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}'; GRANT ALL PRIVILEGES ON gibbon.* TO '${DB_USER}'@'localhost'; FLUSH PRIVILEGES;" 2>/dev/null || true
 
 if [ "$MODE" = "build" ]; then
   seed_db
